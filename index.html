@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>太陽と恒星の動き シミュレーター</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .panel {
+      width: 300px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+    .control {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+    }
+    input[type="number"], select, input[type="range"] {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    input[type="number"], select {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .info {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.65;
+      white-space: pre-line;
+    }
+    .canvas-wrap {
+      flex: 1;
+      min-width: 320px;
+      background: #141828;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>観測条件の設定</h2>
+
+    <div class="control">
+      <label for="latInput">観測地の北緯（度）</label>
+      <input id="latInput" type="number" min="0" max="90" step="0.5" value="35.0" />
+    </div>
+
+    <div class="control">
+      <label for="seasonSelect">季節（太陽の赤緯）</label>
+      <select id="seasonSelect">
+        <option value="23.4">夏至（赤緯 +23.4°）</option>
+        <option value="0" selected>春分・秋分（赤緯 0.0°）</option>
+        <option value="-23.4">冬至（赤緯 -23.4°）</option>
+      </select>
+    </div>
+
+    <div class="control">
+      <label for="timeSlider">時刻の経過（1時間 = 15°回転）</label>
+      <input id="timeSlider" type="range" min="-180" max="180" step="1" value="0" />
+    </div>
+
+    <div id="infoBox" class="info"></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="skyCanvas" width="760" height="460"></canvas>
+  </div>
+
+  <script>
+    const latInput = document.getElementById("latInput");
+    const seasonSelect = document.getElementById("seasonSelect");
+    const timeSlider = document.getElementById("timeSlider");
+    const infoBox = document.getElementById("infoBox");
+    const canvas = document.getElementById("skyCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const toDeg = (rad) => (rad * 180) / Math.PI;
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+    function calcHorizontalCoords(latDeg, decDeg, haDeg) {
+      const lat = toRad(latDeg);
+      const dec = toRad(decDeg);
+      const ha = toRad(haDeg);
+
+      const sinAlt = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha);
+      const alt = Math.asin(clamp(sinAlt, -1, 1));
+
+      const denom = Math.cos(alt) * Math.cos(lat);
+      let cosAz = Math.abs(denom) < 1e-6 ? 0 : (Math.sin(dec) - Math.sin(alt) * Math.sin(lat)) / denom;
+      let az = Math.acos(clamp(cosAz, -1, 1));
+      if (Math.sin(ha) > 0) az = 2 * Math.PI - az;
+
+      return { alt: toDeg(alt), az: toDeg(az) };
+    }
+
+    function projectToDome(cx, cy, r, altDeg, azDeg) {
+      const dist = r * Math.cos(toRad(altDeg));
+      const rad = toRad(azDeg - 90);
+      return {
+        x: cx + dist * Math.cos(rad),
+        y: cy + dist * Math.sin(rad)
+      };
+    }
+
+    function drawSkyDome(lat, dec, ha) {
+      const cx = 200, cy = 245, r = 145;
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "14px 'Yu Gothic UI', sans-serif";
+      ctx.fillText("① 透明半球（真上から見た太陽の軌道）", cx - 135, 36);
+
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.25)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - r, cy);
+      ctx.lineTo(cx + r, cy);
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx, cy + r);
+      ctx.stroke();
+
+      ctx.fillStyle = "#67e8f9";
+      ctx.fillText("北", cx - 7, cy - r - 10);
+      ctx.fillStyle = "#fdba74";
+      ctx.fillText("南", cx - 7, cy + r + 20);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText("東", cx + r + 8, cy + 5);
+      ctx.fillText("西", cx - r - 22, cy + 5);
+
+      // 太陽の軌跡
+      ctx.strokeStyle = "#facc15";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      let started = false;
+      for (let h = -180; h <= 180; h += 3) {
+        const pos = calcHorizontalCoords(lat, dec, h);
+        if (pos.alt >= 0) {
+          const pt = projectToDome(cx, cy, r, pos.alt, pos.az);
+          if (!started) {
+            ctx.moveTo(pt.x, pt.y);
+            started = true;
+          } else {
+            ctx.lineTo(pt.x, pt.y);
+          }
+        } else {
+          started = false;
+        }
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 現在の太陽
+      const cur = calcHorizontalCoords(lat, dec, ha);
+      if (cur.alt >= 0) {
+        const sun = projectToDome(cx, cy, r, cur.alt, cur.az);
+        ctx.fillStyle = "#f97316";
+        ctx.beginPath();
+        ctx.arc(sun.x, sun.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.arc(sun.x, sun.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawNorthernStars(ha) {
+      const cx = 555, cy = 245, r = 135;
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "14px 'Yu Gothic UI', sans-serif";
+      ctx.fillText("② 北の空の恒星（反時計回りに1時間15°）", cx - 140, 36);
+
+      ctx.strokeStyle = "#64748b";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 北極星
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "12px 'Yu Gothic UI', sans-serif";
+      ctx.fillText("北極星", cx + 8, cy + 4);
+
+      // 反時計回りに回転
+      ctx.translate(cx, cy);
+      ctx.rotate(toRad(-ha));
+
+      const cassiopeia = [
+        { x: -38, y: -62 },
+        { x: -19, y: -46 },
+        { x: 0, y: -62 },
+        { x: 19, y: -46 },
+        { x: 38, y: -66 }
+      ];
+      ctx.strokeStyle = "#38bdf8";
+      ctx.beginPath();
+      cassiopeia.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      cassiopeia.forEach((p) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillText("カシオペヤ座", -34, -80);
+
+      const bigDipper = [
+        { x: -50, y: 52 },
+        { x: -25, y: 58 },
+        { x: -5, y: 68 },
+        { x: 15, y: 78 },
+        { x: 15, y: 98 },
+        { x: 45, y: 98 },
+        { x: 45, y: 78 }
+      ];
+      ctx.strokeStyle = "#38bdf8";
+      ctx.beginPath();
+      bigDipper.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      bigDipper.forEach((p) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillText("北斗七星", -26, 115);
+
+      ctx.restore();
+    }
+
+    function update() {
+      const lat = clamp(parseFloat(latInput.value) || 0, 0, 90);
+      const dec = parseFloat(seasonSelect.value) || 0;
+      const ha = parseFloat(timeSlider.value) || 0;
+
+      const culminationAlt = 90 - lat + dec;
+      const cur = calcHorizontalCoords(lat, dec, ha);
+
+      let totalHours = 12 + ha / 15;
+      if (totalHours < 0) totalHours += 24;
+      if (totalHours >= 24) totalHours -= 24;
+      const h = Math.floor(totalHours);
+      const m = Math.floor((totalHours - h) * 60);
+
+      const status = cur.alt >= 0 ? "昼（地平線の上）" : "夜（地平線の下）";
+      const rotDeg = ((ha % 360) + 360) % 360;
+
+      infoBox.textContent =
+        `現在時刻: ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}（時角 ${ha >= 0 ? "+" : ""}${ha}°）\n` +
+        `状態: ${status}\n` +
+        `南中高度: 90° - ${lat.toFixed(1)}° + (${dec >= 0 ? "+" : ""}${dec.toFixed(1)}°) = ${culminationAlt.toFixed(1)}°\n` +
+        `現在の太陽高度: ${cur.alt.toFixed(1)}°\n` +
+        `現在の太陽方位: ${cur.az.toFixed(1)}°（北0°, 東90°, 南180°, 西270°）\n` +
+        `北極星の高度 ≒ ${lat.toFixed(1)}°\n` +
+        `恒星の回転角（反時計回り）: ${rotDeg.toFixed(0)}°`;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawSkyDome(lat, dec, ha);
+      drawNorthernStars(ha);
+    }
+
+    latInput.addEventListener("input", update);
+    seasonSelect.addEventListener("change", update);
+    timeSlider.addEventListener("input", update);
+    update();
+  </script>
+</body>
+</html>
