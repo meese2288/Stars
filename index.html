@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>3D Celestial Collision & Strata Simulator</title>
+  <title>3D Giant Impact & N-Body Strata Simulator</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #03050a;
+      background-color: #020409;
       color: #e2e8f0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
@@ -21,51 +21,54 @@
     .hud-panel {
       position: fixed;
       z-index: 10;
-      background: rgba(10, 15, 28, 0.82);
+      background: rgba(9, 14, 26, 0.84);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(56, 189, 248, 0.3);
       border-radius: 10px;
-      padding: 14px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-      font-size: 13px;
+      padding: 13px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+      font-size: 12.5px;
     }
     #control-panel {
-      top: 14px;
-      left: 14px;
-      width: 300px;
-      max-height: calc(100vh - 28px);
+      top: 12px;
+      left: 12px;
+      width: 305px;
+      max-height: calc(100vh - 24px);
       overflow-y: auto;
     }
     #inspector-panel {
-      top: 14px;
-      right: 14px;
-      width: 310px;
-      max-height: calc(100vh - 28px);
+      top: 12px;
+      right: 12px;
+      width: 315px;
+      max-height: calc(100vh - 24px);
       overflow-y: auto;
     }
     h1 {
-      font-size: 15px;
+      font-size: 14.5px;
       color: #38bdf8;
-      margin-bottom: 10px;
-      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      letter-spacing: 0.4px;
       border-bottom: 1px solid rgba(56, 189, 248, 0.25);
-      padding-bottom: 6px;
+      padding-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     h2 {
-      font-size: 13px;
+      font-size: 12px;
       color: #94a3b8;
       margin: 10px 0 6px;
-      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     .form-group {
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     label {
       display: flex;
       justify-content: space-between;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       color: #cbd5e1;
-      font-size: 12px;
+      font-size: 11.5px;
     }
     select, input[type="range"] {
       width: 100%;
@@ -73,17 +76,22 @@
       color: #f8fafc;
       border: 1px solid #334155;
       border-radius: 6px;
-      padding: 6px;
+      padding: 5px 6px;
       font-size: 12px;
     }
     input[type="range"] {
       padding: 0;
       accent-color: #38bdf8;
     }
+    .vel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
     .btn-row {
       display: flex;
-      gap: 8px;
-      margin-top: 12px;
+      gap: 6px;
+      margin-top: 8px;
     }
     button {
       flex: 1;
@@ -91,71 +99,95 @@
       color: white;
       border: none;
       border-radius: 6px;
-      padding: 9px 10px;
+      padding: 8px 8px;
       font-weight: bold;
-      font-size: 12px;
+      font-size: 11.5px;
       cursor: pointer;
-      transition: opacity 0.2s;
+      transition: opacity 0.15s, transform 0.1s;
     }
-    button:hover { opacity: 0.9; }
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.98); }
     button.secondary {
       background: #1e293b;
       border: 1px solid #475569;
     }
+    button.accent {
+      background: linear-gradient(135deg, #059669, #0d9488);
+    }
     button.active-toggle {
       background: linear-gradient(135deg, #d97706, #ea580c);
     }
+    .body-list {
+      max-height: 115px;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 4px;
+      margin-bottom: 6px;
+    }
+    .body-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      margin-bottom: 3px;
+      background: rgba(30, 41, 59, 0.65);
+    }
+    .body-chip:last-child { margin-bottom: 0; }
     .stat-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .stat-box {
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid #1e293b;
       border-radius: 6px;
       padding: 6px 8px;
     }
     .stat-label { font-size: 10px; color: #94a3b8; }
-    .stat-value { font-size: 13px; font-weight: bold; color: #f8fafc; margin-top: 2px; }
+    .stat-value { font-size: 12.5px; font-weight: bold; color: #f8fafc; margin-top: 2px; }
     .bar-container {
-      height: 12px;
+      height: 11px;
       background: #0f172a;
       border-radius: 6px;
       overflow: hidden;
       display: flex;
-      margin: 6px 0 10px;
+      margin: 5px 0 8px;
       border: 1px solid #334155;
     }
     .strata-list {
       list-style: none;
-      margin-top: 6px;
+      margin-top: 5px;
     }
     .strata-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 6px 8px;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgba(15, 23, 42, 0.65);
       border-radius: 5px;
       margin-bottom: 5px;
-      font-size: 12px;
+      font-size: 11.5px;
     }
     .color-dot {
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       display: inline-block;
-      margin-right: 6px;
+      margin-right: 5px;
     }
     .legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      font-size: 11px;
+      gap: 7px;
+      font-size: 10.5px;
       color: #cbd5e1;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .status-badge {
       display: inline-block;
@@ -163,23 +195,28 @@
       border-radius: 4px;
       font-size: 11px;
       font-weight: bold;
-      background: rgba(56, 189, 248, 0.2);
+      background: rgba(56, 189, 248, 0.18);
       color: #38bdf8;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+    }
+    .hint {
+      font-size: 10.5px;
+      color: #94a3b8;
+      line-height: 1.4;
+      margin-top: 6px;
     }
     @media (max-width: 768px) {
-      #control-panel { width: 240px; padding: 10px; }
+      #control-panel { width: 235px; padding: 10px; }
       #inspector-panel {
         top: auto;
         bottom: 10px;
         right: 10px;
         left: 10px;
         width: auto;
-        max-height: 40vh;
+        max-height: 36vh;
       }
     }
   </style>
-  <!-- Three.js & OrbitControls via CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
@@ -187,60 +224,90 @@
 
 <div id="canvas-container"></div>
 
-<!-- 左パネル：衝突セットアップ -->
+<!-- 左パネル：天体配置・衝突コントロール -->
 <div id="control-panel" class="hud-panel">
-  <h1>天体衝突シミュレーター</h1>
+  <h1>天体配置・衝突制御 <span id="body-count-badge" style="font-size:11px; color:#94a3b8;">0体</span></h1>
 
   <div class="form-group">
-    <label>天体 A（標的・主星）</label>
-    <select id="bodyA-select"></select>
+    <label>配置する天体プリセット</label>
+    <select id="preset-select"></select>
   </div>
 
   <div class="form-group">
-    <label>天体 B（衝突体）</label>
-    <select id="bodyB-select"></select>
+    <label>配置位置オフセット (X / Y / Z)</label>
+    <div class="vel-grid">
+      <div>
+        <label style="font-size:10px;">X <span id="posX-val">-5</span></label>
+        <input type="range" id="posX-slider" min="-14" max="14" step="0.5" value="-5" />
+      </div>
+      <div>
+        <label style="font-size:10px;">Y <span id="posY-val">0</span></label>
+        <input type="range" id="posY-slider" min="-8" max="8" step="0.5" value="0" />
+      </div>
+      <div>
+        <label style="font-size:10px;">Z <span id="posZ-val">0</span></label>
+        <input type="range" id="posZ-slider" min="-8" max="8" step="0.5" value="0" />
+      </div>
+    </div>
   </div>
 
   <div class="form-group">
-    <label>衝突速度 <span id="vel-val">20 km/s</span></label>
-    <input type="range" id="vel-slider" min="5" max="150" value="20" />
-  </div>
-
-  <div class="form-group">
-    <label>衝突角度（0°=正面 / 60°=斜め） <span id="ang-val">15°</span></label>
-    <input type="range" id="ang-slider" min="0" max="75" value="15" />
+    <label>初速ベクトル (Vx / Vy / Vz)</label>
+    <div class="vel-grid">
+      <div>
+        <label style="font-size:10px;">Vx <span id="velX-val">1.8</span></label>
+        <input type="range" id="velX-slider" min="-6" max="6" step="0.2" value="1.8" />
+      </div>
+      <div>
+        <label style="font-size:10px;">Vy <span id="velY-val">0.8</span></label>
+        <input type="range" id="velY-slider" min="-5" max="5" step="0.2" value="0.8" />
+      </div>
+      <div>
+        <label style="font-size:10px;">Vz <span id="velZ-val">0.0</span></label>
+        <input type="range" id="velZ-slider" min="-5" max="5" step="0.2" value="0.0" />
+      </div>
+    </div>
   </div>
 
   <div class="btn-row">
-    <button id="launch-btn">衝突開始</button>
-    <button id="reset-btn" class="secondary">リセット</button>
+    <button id="add-body-btn" class="accent">+ 天体を追加</button>
+    <button id="giant-impact-preset-btn" class="secondary">月形成プリセット</button>
   </div>
 
-  <h2>観測・時間操作</h2>
+  <h2>配置済み天体リスト</h2>
+  <div class="body-list" id="body-list"></div>
+
+  <div class="btn-row">
+    <button id="toggle-sim-btn">演算一時停止</button>
+    <button id="clear-btn" class="secondary">全消去</button>
+  </div>
+
+  <h2>観測・地層操作</h2>
   <div class="btn-row">
     <button id="cutaway-btn" class="secondary">地層断面: OFF</button>
-    <button id="cool-btn" class="secondary">急速冷却 (-1000K)</button>
+    <button id="cool-btn" class="secondary">冷却 (-1000K)</button>
   </div>
-  <p style="font-size:11px; color:#94a3b8; margin-top:8px; line-height:1.4;">
-    ※ドラッグで3D回転、ピンチ/ホイールで拡大縮小。衝突後に「地層断面」を押すと内部構造を輪切りにして観測できます。
-  </p>
+
+  <div class="hint">
+    ※ジャイアント・インパクトを再現するには、主星/惑星と衝突体を斜め（VyやVzに差をつけて）に配置し、重力と角運動量で破片が衛星（月）へ集積する様子を観察してください。
+  </div>
 </div>
 
-<!-- 右パネル：天体スキャン・地層データ -->
+<!-- 右パネル：主天体スキャン・地層解析 -->
 <div id="inspector-panel" class="hud-panel">
-  <h1>天体スキャン・地層解析</h1>
-  <div id="celestial-type" class="status-badge">待機中（衝突前）</div>
-  <p id="celestial-desc" style="font-size:12px; color:#cbd5e1; margin-bottom:10px; line-height:1.4;">
-    2つの天体を選択し、「衝突開始」を押してください。運動エネルギーと物質組成から新たな天体が形成されます。
+  <h1>主天体スキャン・地層解析</h1>
+  <div id="celestial-type" class="status-badge">観測待機中</div>
+  <p id="celestial-desc" style="font-size:11.5px; color:#cbd5e1; margin-bottom:8px; line-height:1.4;">
+    天体を配置すると、最も質量の大きい天体（または合体後の主天体）の組成と地層構造を表示します。
   </p>
 
   <div class="stat-grid">
     <div class="stat-box">
-      <div class="stat-label">総質量 (地球=1)</div>
+      <div class="stat-label">主天体質量</div>
       <div class="stat-value" id="stat-mass">-</div>
     </div>
     <div class="stat-box">
-      <div class="stat-label">平均半径 (地球=1)</div>
+      <div class="stat-label">主天体半径</div>
       <div class="stat-value" id="stat-radius">-</div>
     </div>
     <div class="stat-box">
@@ -248,7 +315,7 @@
       <div class="stat-value" id="stat-temp">-</div>
     </div>
     <div class="stat-box">
-      <div class="stat-label">平均密度</div>
+      <div class="stat-label">平均密度 / 衛星数</div>
       <div class="stat-value" id="stat-density">-</div>
     </div>
   </div>
@@ -264,68 +331,84 @@
 
   <h2>内部地層構造（中心 → 表面）</h2>
   <ul class="strata-list" id="strata-list">
-    <li class="strata-item" style="color:#64748b;">衝突後に地層データが表示されます</li>
+    <li class="strata-item" style="color:#64748b;">天体データがありません</li>
   </ul>
 </div>
 
 <script>
 /**
- * 天体プリセットデータ
- * mass: 地球質量比, radius: 地球半径比, temp: 表面温度(K)
- * comp: { metal, rock, water, gas } 合計1.0
+ * 拡張天体プリセット（9種類）
+ * mass: 地球質量比, radius: 視覚半径基準, temp: 表面温度(K)
+ * comp: { metal, rock, water, gas }
  */
 const PRESETS = {
   ice_asteroid: {
-    name: "氷の小惑星 (Ceres型)",
-    mass: 0.05,
+    name: "氷の小惑星 (Ceres/彗星核型)",
+    mass: 0.04,
     radius: 0.35,
-    temp: 120,
+    temp: 110,
     comp: { metal: 0.05, rock: 0.25, water: 0.70, gas: 0.00 },
     color: 0xa5f3fc
   },
   iron_planetesimal: {
     name: "鉄の微惑星 (Psyche型)",
-    mass: 0.25,
-    radius: 0.50,
-    temp: 250,
-    comp: { metal: 0.80, rock: 0.20, water: 0.00, gas: 0.00 },
+    mass: 0.22,
+    radius: 0.48,
+    temp: 240,
+    comp: { metal: 0.82, rock: 0.18, water: 0.00, gas: 0.00 },
     color: 0x94a3b8
   },
+  protoplanet: {
+    name: "原始惑星 (テイア級インパクト天体)",
+    mass: 0.35,
+    radius: 0.72,
+    temp: 900,
+    comp: { metal: 0.25, rock: 0.65, water: 0.08, gas: 0.02 },
+    color: 0xf97316
+  },
   rocky_planet: {
-    name: "地球型岩石惑星",
+    name: "地球型岩石惑星 (テラ)",
     mass: 1.00,
-    radius: 1.00,
+    radius: 1.05,
     temp: 288,
     comp: { metal: 0.32, rock: 0.65, water: 0.03, gas: 0.00 },
     color: 0x3b82f6
   },
-  super_earth: {
+  ocean_super_earth: {
     name: "海洋スーパーアース",
-    mass: 4.50,
-    radius: 1.60,
-    temp: 310,
-    comp: { metal: 0.20, rock: 0.45, water: 0.30, gas: 0.05 },
+    mass: 4.20,
+    radius: 1.55,
+    temp: 305,
+    comp: { metal: 0.18, rock: 0.42, water: 0.35, gas: 0.05 },
     color: 0x0ea5e9
   },
   gas_giant: {
-    name: "巨大ガス惑星 (木星型)",
+    name: "巨大ガス惑星 (木星/土星型)",
     mass: 318.0,
-    radius: 3.20, // 視覚表示用にスケール圧縮
+    radius: 2.75,
     temp: 165,
     comp: { metal: 0.02, rock: 0.05, water: 0.03, gas: 0.90 },
     color: 0xf59e0b
   },
+  brown_dwarf: {
+    name: "褐色矮星 (重水素燃焼天体)",
+    mass: 13000,
+    radius: 2.30,
+    temp: 1600,
+    comp: { metal: 0.02, rock: 0.06, water: 0.02, gas: 0.90 },
+    color: 0xb91c1c
+  },
   red_giant: {
     name: "赤色巨星 (外層膨張期)",
-    mass: 350000,
-    radius: 5.50, // 視覚表示用スケール
-    temp: 3500,
+    mass: 330000,
+    radius: 4.40,
+    temp: 3400,
     comp: { metal: 0.01, rock: 0.01, water: 0.00, gas: 0.98 },
     color: 0xef4444
   },
   white_dwarf: {
-    name: "白色矮星 (高密度縮退星)",
-    mass: 330000,
+    name: "白色矮星 (電子縮退星)",
+    mass: 280000,
     radius: 0.85,
     temp: 18000,
     comp: { metal: 0.40, rock: 0.55, water: 0.00, gas: 0.05 },
@@ -338,91 +421,85 @@ const container = document.getElementById("canvas-container");
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-camera.position.set(0, 8, 22);
+camera.position.set(0, 10, 26);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.localClippingEnabled = true; // 断面カット用
+renderer.localClippingEnabled = true;
 container.appendChild(renderer.domElement);
 
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 
-// ライティング
-const ambientLight = new THREE.AmbientLight(0x334155, 1.2);
-scene.add(ambientLight);
-
-const sunLight = new THREE.DirectionalLight(0xffffff, 2.0);
-sunLight.position.set(15, 20, 15);
+scene.add(new THREE.AmbientLight(0x334155, 1.3));
+const sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
+sunLight.position.set(18, 22, 16);
 scene.add(sunLight);
-
 const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.7);
-rimLight.position.set(-15, -10, -15);
+rimLight.position.set(-16, -12, -14);
 scene.add(rimLight);
 
-// 星空背景
-function createStarfield() {
+// 星空
+(function createStarfield() {
   const geo = new THREE.BufferGeometry();
-  const count = 2500;
+  const count = 2400;
   const pos = new Float32Array(count * 3);
   for (let i = 0; i < count * 3; i++) {
-    pos[i] = (Math.random() - 0.5) * 350;
+    pos[i] = (Math.random() - 0.5) * 400;
   }
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.45, transparent: true, opacity: 0.8 });
-  scene.add(new THREE.Points(geo, mat));
-}
-createStarfield();
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.45, transparent: true, opacity: 0.75 })));
+})();
 
-// --- シミュレーション状態管理 ---
-let simState = "IDLE"; // IDLE, APPROACHING, MERGED
-let meshA = null, meshB = null, mergedGroup = null;
-let debrisSystem = null;
+// --- シミュレーション状態 ---
+/**
+ * bodies: 空間内の重力天体・破片クラスター配列
+ * { id, name, mass, radius, temp, comp, pos, vel, mesh, isMoon, isFragment }
+ */
+let bodies = [];
+let nextBodyId = 1;
+let isPaused = false;
 let isCutaway = false;
-let currentResult = null;
+let cutawayGroup = null;
+let inspectedBodyId = null;
 
-// クリッピングプレーン（断面カット用）
-const clipPlanes = [
-  new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)
-];
+const clipPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)];
+const G_CONST = 0.035; // 視覚・軌道シミュレーション用重力定数
 
-// プロシージャル地表テクスチャ生成（Canvas）
-function generateSurfaceTexture(type, temp, comp) {
+// 地表テクスチャ生成
+function generateSurfaceTexture(typeName, temp, comp) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 256;
   const ctx = canvas.getContext("2d");
 
-  // ベースカラー決定
-  if (type === "ブラックホール") {
+  if (typeName.includes("ブラックホール")) {
     ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, 512, 256);
     return new THREE.CanvasTexture(canvas);
   }
 
-  let baseColor = "#475569";
-  let secondaryColor = "#1e293b";
+  let baseColor = "#64748b";
+  let secondaryColor = "#334155";
 
   if (temp > 1500) {
-    // マグマ・恒星状態
-    baseColor = temp > 5000 ? "#e0f2fe" : "#ea580c";
-    secondaryColor = temp > 5000 ? "#38bdf8" : "#7f1d1d";
+    baseColor = temp > 6000 ? "#e0f2fe" : "#ea580c";
+    secondaryColor = temp > 6000 ? "#38bdf8" : "#7f1d1d";
   } else if (comp.gas > 0.5) {
-    // ガス惑星（縞模様）
     baseColor = "#d97706";
     secondaryColor = "#fef3c7";
-  } else if (comp.water > 0.15 && temp >= 250 && temp <= 380) {
-    // 海洋惑星・地球型
+  } else if (comp.water > 0.2 && temp >= 255 && temp <= 380) {
     baseColor = "#0284c7";
     secondaryColor = "#15803d";
-  } else if (comp.water > 0.15 && temp < 250) {
-    // 氷惑星
+  } else if (comp.water > 0.2 && temp < 255) {
     baseColor = "#bae6fd";
     secondaryColor = "#f0f9ff";
+  } else if (comp.metal > 0.55) {
+    baseColor = "#94a3b8";
+    secondaryColor = "#475569";
   } else {
-    // 岩石・金属惑星
     baseColor = "#78716c";
     secondaryColor = "#44403c";
   }
@@ -430,20 +507,17 @@ function generateSurfaceTexture(type, temp, comp) {
   ctx.fillStyle = baseColor;
   ctx.fillRect(0, 0, 512, 256);
 
-  // 模様の描画
   if (comp.gas > 0.5 && temp <= 3000) {
-    // ガス惑星の帯（バンド）
     for (let y = 0; y < 256; y += 12) {
       ctx.fillStyle = y % 24 === 0 ? secondaryColor : baseColor;
       ctx.globalAlpha = 0.45;
-      ctx.fillRect(0, y, 512, 8 + Math.random() * 6);
+      ctx.fillRect(0, y, 512, 7 + Math.random() * 5);
     }
   } else {
-    // 大陸・クレーター・マグマの割れ目ノイズ
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < 160; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 256;
-      const r = 4 + Math.random() * 28;
+      const r = 3 + Math.random() * 24;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = secondaryColor;
@@ -451,18 +525,17 @@ function generateSurfaceTexture(type, temp, comp) {
       ctx.fill();
     }
     if (temp > 1200) {
-      // 溶岩の亀裂
       ctx.strokeStyle = "#fef08a";
       ctx.lineWidth = 2;
-      ctx.globalAlpha = 0.8;
-      for (let i = 0; i < 40; i++) {
+      ctx.globalAlpha = 0.85;
+      for (let i = 0; i < 35; i++) {
         ctx.beginPath();
         let x = Math.random() * 512;
         let y = Math.random() * 256;
         ctx.moveTo(x, y);
         for (let j = 0; j < 5; j++) {
-          x += (Math.random() - 0.5) * 40;
-          y += (Math.random() - 0.5) * 40;
+          x += (Math.random() - 0.5) * 36;
+          y += (Math.random() - 0.5) * 36;
           ctx.lineTo(x, y);
         }
         ctx.stroke();
@@ -476,342 +549,514 @@ function generateSurfaceTexture(type, temp, comp) {
   return tex;
 }
 
-// 初期天体メッシュ配置
-function setupInitialBodies() {
-  if (meshA) scene.remove(meshA);
-  if (meshB) scene.remove(meshB);
-  if (mergedGroup) scene.remove(mergedGroup);
-  if (debrisSystem) scene.remove(debrisSystem);
-
-  simState = "IDLE";
-  currentResult = null;
-  isCutaway = false;
-  updateCutawayButton();
-
-  const keyA = document.getElementById("bodyA-select").value;
-  const keyB = document.getElementById("bodyB-select").value;
-  const dataA = PRESETS[keyA];
-  const dataB = PRESETS[keyB];
-
-  const geoA = new THREE.SphereGeometry(dataA.radius * 1.1, 48, 48);
-  const matA = new THREE.MeshStandardMaterial({
-    map: generateSurfaceTexture(dataA.name, dataA.temp, dataA.comp),
-    roughness: 0.7,
-    emissive: dataA.temp > 2000 ? new THREE.Color(dataA.color) : new THREE.Color(0x000000),
-    emissiveIntensity: dataA.temp > 2000 ? 0.6 : 0
-  });
-  meshA = new THREE.Mesh(geoA, matA);
-  meshA.position.set(-4.5, 0, 0);
-  scene.add(meshA);
-
-  const geoB = new THREE.SphereGeometry(dataB.radius * 1.1, 48, 48);
-  const matB = new THREE.MeshStandardMaterial({
-    map: generateSurfaceTexture(dataB.name, dataB.temp, dataB.comp),
-    roughness: 0.7,
-    emissive: dataB.temp > 2000 ? new THREE.Color(dataB.color) : new THREE.Color(0x000000),
-    emissiveIntensity: dataB.temp > 2000 ? 0.6 : 0
-  });
-  meshB = new THREE.Mesh(geoB, matB);
-  const angleRad = (parseFloat(document.getElementById("ang-slider").value) * Math.PI) / 180;
-  meshB.position.set(7.5, Math.sin(angleRad) * 2.5, 0);
-  scene.add(meshB);
-
-  // UI初期化
-  document.getElementById("celestial-type").textContent = "衝突待機中";
-  document.getElementById("celestial-desc").textContent = `${dataA.name} と ${dataB.name} が軌道上に配置されました。`;
-  document.getElementById("stat-mass").textContent = "-";
-  document.getElementById("stat-radius").textContent = "-";
-  document.getElementById("stat-temp").textContent = "-";
-  document.getElementById("stat-density").textContent = "-";
-  document.getElementById("comp-bar").innerHTML = "";
-  document.getElementById("strata-list").innerHTML = `<li class="strata-item" style="color:#64748b;">衝突後に地層データが表示されます</li>`;
-}
-
-// 衝突エフェクト（パーティクル爆発）
-function spawnDebris(position, colorHex, count = 450) {
-  if (debrisSystem) scene.remove(debrisSystem);
-  const geo = new THREE.BufferGeometry();
-  const positions = new Float32Array(count * 3);
-  const velocities = [];
-
-  for (let i = 0; i < count; i++) {
-    positions[i * 3] = position.x;
-    positions[i * 3 + 1] = position.y;
-    positions[i * 3 + 2] = position.z;
-
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.acos(2 * Math.random() - 1);
-    const speed = 0.04 + Math.random() * 0.22;
-    velocities.push({
-      x: Math.sin(phi) * Math.cos(theta) * speed,
-      y: Math.sin(phi) * Math.sin(theta) * speed,
-      z: Math.cos(phi) * speed
-    });
+// 天体分類判定
+function classifyBody(body) {
+  const { mass, temp, comp } = body;
+  if (mass >= 450000) {
+    return {
+      type: "ブラックホール (シュワルツシルト特異点)",
+      desc: "重力崩壊により事象の地平線が形成された特異天体です。"
+    };
   }
-
-  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({
-    color: colorHex,
-    size: 0.22,
-    transparent: true,
-    opacity: 1.0
-  });
-  debrisSystem = new THREE.Points(geo, mat);
-  debrisSystem.userData = { velocities, life: 1.0 };
-  scene.add(debrisSystem);
-}
-
-// 衝突後の物理・地層計算ロジック
-function computeCollisionOutcome() {
-  const keyA = document.getElementById("bodyA-select").value;
-  const keyB = document.getElementById("bodyB-select").value;
-  const vel = parseFloat(document.getElementById("vel-slider").value);
-  const ang = parseFloat(document.getElementById("ang-slider").value);
-
-  const a = PRESETS[keyA];
-  const b = PRESETS[keyB];
-
-  // 斜め衝突による物質の飛散ロス係数（角度が大きいほど一部が宇宙空間へ逃げる）
-  const retention = Math.max(0.55, 1.0 - (ang / 100) * 0.45);
-  const totalMass = (a.mass + b.mass) * retention;
-
-  // 組成の質量加重平均
-  const rawMass = a.mass + b.mass;
-  let metal = (a.comp.metal * a.mass + b.comp.metal * b.mass) / rawMass;
-  let rock  = (a.comp.rock  * a.mass + b.comp.rock  * b.mass) / rawMass;
-  let water = (a.comp.water * a.mass + b.comp.water * b.mass) / rawMass;
-  let gas   = (a.comp.gas   * a.mass + b.comp.gas   * b.mass) / rawMass;
-
-  // 高速衝突時は揮発性成分（水・ガス）が一部蒸発して失われる
-  if (vel > 50 && totalMass < 50) {
-    const lossFactor = Math.min(0.6, (vel - 50) / 180);
-    water *= (1 - lossFactor);
-    gas *= (1 - lossFactor * 1.2);
+  if (mass >= 25000 && comp.gas > 0.5) {
+    return {
+      type: "主系列星 / 活性化恒星",
+      desc: "中心核融合が進行し、自ら光と熱を放射する恒星です。"
+    };
   }
-
-  // 正規化
-  const sumComp = metal + rock + water + gas;
-  metal /= sumComp; rock /= sumComp; water /= sumComp; gas /= sumComp;
-
-  // 運動エネルギーによる温度上昇（簡易モデル）
-  const baseTemp = (a.temp * a.mass + b.temp * b.mass) / rawMass;
-  const kineticHeat = Math.pow(vel, 1.65) * 14 * Math.cos((ang * Math.PI) / 180);
-  let finalTemp = Math.round(baseTemp + kineticHeat);
-
-  // 天体分類の判定
-  let type = "";
-  let desc = "";
-  let density = 5.5; // g/cm^3
-  let visualRadius = 2.4;
-
-  if (totalMass >= 450000) {
-    type = "ブラックホール (シュワルツシルト特異点)";
-    desc = "チャンドラセカール限界およびトルマン・オッペンハイマー・ヴォルコフ限界を超過。重力崩壊により事象の地平線が形成されました。";
-    density = 999999;
-    visualRadius = 1.6;
-    finalTemp = 0;
-  } else if (totalMass >= 25000 && gas > 0.5) {
-    type = "主系列星 / 活性化恒星";
-    desc = "中心部の圧力と温度が水素核融合の臨界点を突破。自ら光を放つ恒星へと進化しました。";
-    density = 1.4;
-    visualRadius = 4.2;
-    finalTemp = Math.max(finalTemp, 5800);
-  } else if (totalMass >= 4000 && gas > 0.4) {
-    type = "褐色矮星 (準恒星天体)";
-    desc = "軽水素の核融合には至らないものの、重水素の燃焼により暗赤色に輝く亜恒星天体です。";
-    density = 12.0;
-    visualRadius = 3.2;
-    finalTemp = Math.max(finalTemp, 1400);
-  } else if (gas > 0.45) {
-    type = "巨大ガス惑星 (ホット・ジュピター型)";
-    desc = "厚い水素・ヘリウムの外層が岩石・氷のコアを包み込んでいます。衝突熱により激しい大気嵐が発生中。";
-    density = 1.3;
-    visualRadius = 3.0;
-  } else if (finalTemp > 1400) {
-    type = "マグマオーシャン惑星";
-    desc = "衝突の莫大な運動エネルギーにより地殻が完全に融解。表面全体が灼熱の溶岩の海に覆われています。冷却すると地殻と海が分化します。";
-    density = metal * 8.0 + rock * 3.3 + water * 1.0;
-    visualRadius = Math.min(2.8, Math.max(1.3, Math.pow(totalMass, 0.25) * 1.4));
-  } else if (water > 0.22 && finalTemp >= 260) {
-    type = "深海・海洋惑星 (アクアプラネット)";
-    desc = "豊富な揮発性物質が液体の水として定着。数十〜数百kmの深さを持つ全地球規模の海洋が形成されています。";
-    density = metal * 8.0 + rock * 3.3 + water * 1.0;
-    visualRadius = Math.min(2.7, Math.max(1.3, Math.pow(totalMass, 0.25) * 1.4));
-  } else if (water > 0.22 && finalTemp < 260) {
-    type = "氷殻惑星 (エウロパ型)";
-    desc = "分厚い氷の地殻の下に、潮汐力と内部熱で維持された内部海（サブサーフェス・オーシャン）を秘めています。";
-    density = metal * 8.0 + rock * 3.3 + water * 1.0;
-    visualRadius = Math.min(2.6, Math.max(1.2, Math.pow(totalMass, 0.25) * 1.3));
-  } else if (metal > 0.55) {
-    type = "高密度金属惑星 (水星/コア型)";
-    desc = "衝突によって外層の岩石が吹き飛び、巨大な鉄・ニッケルコアが露出した高密度天体です。";
-    density = 7.2;
-    visualRadius = Math.min(2.4, Math.max(1.2, Math.pow(totalMass, 0.25) * 1.3));
-  } else {
-    type = "岩石型テラ惑星";
-    desc = "鉄の核とケイ酸塩マントル、固体地殻へと明確に層構造が分化した岩石惑星です。";
-    density = metal * 8.0 + rock * 3.3 + water * 1.0;
-    visualRadius = Math.min(2.6, Math.max(1.3, Math.pow(totalMass, 0.25) * 1.4));
+  if (mass >= 4000 && comp.gas > 0.4) {
+    return {
+      type: "褐色矮星 (準恒星天体)",
+      desc: "重水素燃焼を行う亜恒星天体です。"
+    };
   }
-
+  if (comp.gas > 0.45) {
+    return {
+      type: "巨大ガス惑星",
+      desc: "水素・ヘリウムの厚い外層が内部コアを包む巨大惑星です。"
+    };
+  }
+  if (temp > 1400) {
+    return {
+      type: "マグマオーシャン惑星",
+      desc: "衝突熱で表面が融解し、全面が溶岩の海に覆われています。冷却で地殻や海が生まれます。"
+    };
+  }
+  if (comp.water > 0.22 && temp >= 255) {
+    return {
+      type: "深海・海洋惑星",
+      desc: "液体の水が広大な海洋を形成する天体です。"
+    };
+  }
+  if (comp.water > 0.22 && temp < 255) {
+    return {
+      type: "氷殻惑星",
+      desc: "厚い氷の殻に覆われた天体です。"
+    };
+  }
+  if (comp.metal > 0.55) {
+    return {
+      type: "高密度金属惑星",
+      desc: "金属成分が支配的な高密度天体です。"
+    };
+  }
   return {
-    type,
-    desc,
-    totalMass,
-    visualRadius,
-    temp: finalTemp,
-    density: density.toFixed(2),
-    comp: { metal, rock, water, gas },
-    hasRing: ang >= 35 && totalMass < 400000 // 斜め衝突ならデブリ環を形成
+    type: "岩石型惑星",
+    desc: "金属核・岩石マントル・地殻へと分化した天体です。"
   };
 }
 
-// 地層レイヤーの構築（中心から外殻へ）
-function buildStrataLayers(res) {
-  const layers = [];
-  if (res.type.includes("ブラックホール")) {
-    layers.push({ name: "事象の地平線 (Event Horizon)", ratio: 1.0, color: "#000000", detail: "光すら脱出不可能な重力境界" });
-    return layers;
+// 3Dメッシュ作成
+function createBodyMesh(body) {
+  const info = classifyBody(body);
+  const segs = body.radius > 0.5 ? 40 : 20;
+  const geo = new THREE.SphereGeometry(body.radius, segs, segs);
+  const mat = new THREE.MeshStandardMaterial({
+    map: generateSurfaceTexture(info.type, body.temp, body.comp),
+    roughness: body.comp.water > 0.2 ? 0.35 : 0.75,
+    metalness: body.comp.metal > 0.5 ? 0.6 : 0.1,
+    emissive: body.temp > 1400 ? new THREE.Color(0xff4500) : new THREE.Color(0x000000),
+    emissiveIntensity: body.temp > 1400 ? Math.min(0.95, body.temp / 4500) : 0
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.copy(body.pos);
+  mesh.userData.bodyId = body.id;
+  return mesh;
+}
+
+// 天体追加
+function addBody({ name, mass, radius, temp, comp, pos, vel, isMoon = false, isFragment = false }) {
+  const sum = comp.metal + comp.rock + comp.water + comp.gas;
+  const normComp = {
+    metal: comp.metal / sum,
+    rock: comp.rock / sum,
+    water: comp.water / sum,
+    gas: comp.gas / sum
+  };
+
+  const body = {
+    id: nextBodyId++,
+    name,
+    mass,
+    radius: Math.max(0.14, Math.min(4.8, radius)),
+    temp,
+    comp: normComp,
+    pos: pos.clone(),
+    vel: vel.clone(),
+    isMoon,
+    isFragment,
+    mesh: null
+  };
+  body.mesh = createBodyMesh(body);
+  scene.add(body.mesh);
+  bodies.push(body);
+  updateBodyListUI();
+  return body;
+}
+
+// UIから天体追加
+function addBodyFromControls() {
+  const key = document.getElementById("preset-select").value;
+  const p = PRESETS[key];
+  const px = parseFloat(document.getElementById("posX-slider").value);
+  const py = parseFloat(document.getElementById("posY-slider").value);
+  const pz = parseFloat(document.getElementById("posZ-slider").value);
+  const vx = parseFloat(document.getElementById("velX-slider").value);
+  const vy = parseFloat(document.getElementById("velY-slider").value);
+  const vz = parseFloat(document.getElementById("velZ-slider").value);
+
+  addBody({
+    name: p.name,
+    mass: p.mass,
+    radius: p.radius,
+    temp: p.temp,
+    comp: { ...p.comp },
+    pos: new THREE.Vector3(px, py, pz),
+    vel: new THREE.Vector3(vx * 0.025, vy * 0.025, vz * 0.025)
+  });
+}
+
+// ジャイアント・インパクト（月形成）プリセット配置
+function setupGiantImpactPreset() {
+  clearAllBodies(false);
+  // 標的：地球型岩石惑星（中央やや左）
+  addBody({
+    name: "地球型岩石惑星 (標的)",
+    mass: 1.0,
+    radius: 1.15,
+    temp: 300,
+    comp: { metal: 0.32, rock: 0.65, water: 0.03, gas: 0.0 },
+    pos: new THREE.Vector3(-2.5, -0.4, 0),
+    vel: new THREE.Vector3(0.015, 0.008, 0)
+  });
+  // 衝突体：原始惑星テイア（斜め上方から高速接近→かすめ衝突で破片が周回軌道へ！）
+  addBody({
+    name: "原始惑星テイア",
+    mass: 0.35,
+    radius: 0.75,
+    temp: 950,
+    comp: { metal: 0.22, rock: 0.70, water: 0.06, gas: 0.02 },
+    pos: new THREE.Vector3(6.5, 2.8, 0.4),
+    vel: new THREE.Vector3(-0.085, -0.028, -0.005)
+  });
+}
+
+function clearAllBodies(updateUI = true) {
+  bodies.forEach((b) => scene.remove(b.mesh));
+  bodies = [];
+  if (cutawayGroup) {
+    scene.remove(cutawayGroup);
+    cutawayGroup = null;
+  }
+  isCutaway = false;
+  updateCutawayButton();
+  if (updateUI) updateBodyListUI();
+}
+
+// ジャイアント・インパクトによる破片化＆遠心力による衛星形成
+function triggerGiantImpact(b1, b2) {
+  // 質量が大きい方を主星、小さい方を衝突体とする
+  const [primary, impactor] = b1.mass >= b2.mass ? [b1, b2] : [b2, b1];
+
+  // 相対速度と衝突エネルギー計算
+  const relVel = impactor.vel.clone().sub(primary.vel);
+  const speedMag = relVel.length();
+  const impactPoint = primary.pos.clone().lerp(impactor.pos, 0.5);
+
+  // 接線方向ベクトル（遠心力・公転軌道を作る方向）
+  const radialDir = impactor.pos.clone().sub(primary.pos).normalize();
+  const tangentDir = new THREE.Vector3(-radialDir.y, radialDir.x, (Math.random() - 0.5) * 0.4).normalize();
+
+  // 破片数（ジャイアント・インパクトでバラバラになる）
+  const fragCount = impactor.isFragment ? 4 : 14;
+  const totalMass = primary.mass + impactor.mass;
+
+  // 組成の加重平均
+  const comp = {
+    metal: (primary.comp.metal * primary.mass + impactor.comp.metal * impactor.mass) / totalMass,
+    rock:  (primary.comp.rock  * primary.mass + impactor.comp.rock  * impactor.mass) / totalMass,
+    water: (primary.comp.water * primary.mass + impactor.comp.water * impactor.mass) / totalMass,
+    gas:   (primary.comp.gas   * primary.mass + impactor.comp.gas   * impactor.mass) / totalMass
+  };
+
+  // 温度上昇（運動エネルギーを熱に変換）
+  const heatAdded = Math.min(8000, speedMag * 42000);
+  const avgTemp = (primary.temp * primary.mass + impactor.temp * impactor.mass) / totalMass + heatAdded;
+
+  // 元の2天体を削除
+  scene.remove(b1.mesh);
+  scene.remove(b2.mesh);
+  bodies = bodies.filter((b) => b.id !== b1.id && b.id !== b2.id);
+
+  // 主天体（コア＋主要質量を保持）を再生成
+  const coreRetention = 0.78;
+  const newPrimaryMass = totalMass * coreRetention;
+  const newPrimaryRadius = Math.min(4.2, Math.max(0.7, Math.pow(newPrimaryMass, 0.26) * 1.15));
+
+  const newPrimaryVel = primary.vel.clone().multiplyScalar(primary.mass / totalMass)
+    .addScaledVector(impactor.vel, impactor.mass / totalMass);
+
+  const mainBody = addBody({
+    name: newPrimaryMass > 25000 ? "誕生した恒星" : "合体主天体",
+    mass: newPrimaryMass,
+    radius: newPrimaryRadius,
+    temp: Math.round(avgTemp),
+    comp,
+    pos: impactPoint.clone(),
+    vel: newPrimaryVel
+  });
+  inspectedBodyId = mainBody.id;
+
+  // 飛び散る破片（ジャイアント・インパクトのデブリ＆衛星の種）を生成
+  const debrisPoolMass = totalMass * (1 - coreRetention);
+  const perFragMass = Math.max(0.005, debrisPoolMass / fragCount);
+
+  for (let i = 0; i < fragCount; i++) {
+    const angleSpread = (Math.random() - 0.5) * 1.8;
+    const ejectDir = radialDir.clone()
+      .multiplyScalar(0.55 + Math.random() * 0.7)
+      .addScaledVector(tangentDir, Math.cos(angleSpread) * 0.95)
+      .normalize();
+
+    const fragPos = impactPoint.clone().addScaledVector(ejectDir, newPrimaryRadius * 1.35 + Math.random() * 1.2);
+
+    // 遠心力（周回軌道速度）を付与し、一部が衛星（月）として周回できるようにする
+    const orbitalSpeed = Math.sqrt(G_CONST * newPrimaryMass / Math.max(1.8, fragPos.distanceTo(impactPoint))) * (0.75 + Math.random() * 0.45);
+    const fragVel = newPrimaryVel.clone()
+      .addScaledVector(tangentDir, orbitalSpeed)
+      .addScaledVector(ejectDir, speedMag * (0.25 + Math.random() * 0.35));
+
+    // 外層（岩石・氷）の比率を高めた破片
+    const fragComp = {
+      metal: comp.metal * 0.35,
+      rock: Math.min(1, comp.rock * 1.3 + 0.15),
+      water: comp.water * 1.1,
+      gas: comp.gas * 0.5
+    };
+
+    const fragRadius = Math.max(0.16, Math.min(0.65, Math.pow(perFragMass, 0.3) * 0.75));
+    addBody({
+      name: `破片/衛星シード #${i + 1}`,
+      mass: perFragMass,
+      radius: fragRadius,
+      temp: Math.round(avgTemp * 0.75),
+      comp: fragComp,
+      pos: fragPos,
+      vel: fragVel,
+      isMoon: true,
+      isFragment: true
+    });
   }
 
-  const { metal, rock, water, gas } = res.comp;
+  updateBodyListUI();
+}
 
-  // 1. 内核・外核（金属）
+// 物理ステップ（重力・衝突・集積）
+function stepPhysics() {
+  if (isPaused || bodies.length === 0) return;
+
+  const n = bodies.length;
+  const accels = bodies.map(() => new THREE.Vector3(0, 0, 0));
+
+  // N体重力計算
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const bi = bodies[i];
+      const bj = bodies[j];
+      const diff = new THREE.Vector3().subVectors(bj.pos, bi.pos);
+      const distSq = diff.lengthSq() + 0.35; // ソフトニング
+      const forceMag = (G_CONST * bi.mass * bj.mass) / distSq;
+      const dir = diff.normalize();
+
+      accels[i].addScaledVector(dir, forceMag / bi.mass);
+      accels[j].addScaledVector(dir, -forceMag / bj.mass);
+    }
+  }
+
+  // 速度・位置更新
+  for (let i = 0; i < n; i++) {
+    bodies[i].vel.add(accels[i]);
+    bodies[i].pos.add(bodies[i].vel);
+    bodies[i].mesh.position.copy(bodies[i].pos);
+    bodies[i].mesh.rotation.y += 0.008;
+  }
+
+  // 衝突判定（半径の和以内ならジャイアント・インパクト発動）
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = i + 1; j < bodies.length; j++) {
+      const bi = bodies[i];
+      const bj = bodies[j];
+      const dist = bi.pos.distanceTo(bj.pos);
+      if (dist < (bi.radius + bj.radius) * 0.88) {
+        triggerGiantImpact(bi, bj);
+        return; // 配列構造が変わるため次フレームへ
+      }
+    }
+  }
+}
+
+// 地層レイヤー算出
+function buildStrataLayers(body) {
+  const info = classifyBody(body);
+  if (info.type.includes("ブラックホール")) {
+    return [{ name: "事象の地平線", ratio: 1.0, color: "#000000", detail: "光も脱出できない重力境界" }];
+  }
+  const { metal, rock, water, gas } = body.comp;
+  const layers = [];
+
   if (metal > 0.01) {
-    const coreRatio = Math.cbrt(metal);
+    const rCore = Math.cbrt(metal);
     layers.push({
       name: "内核 (固体鉄・ニッケル)",
-      ratio: coreRatio * 0.55,
+      ratio: Math.max(0.15, rCore * 0.55),
       color: "#fef08a",
-      detail: `超高圧による固体金属核 (組成比 ${(metal * 100).toFixed(1)}%)`
+      detail: `金属組成 ${(metal * 100).toFixed(1)}%`
     });
     layers.push({
-      name: "外核 (液体金属ダイナモ)",
-      ratio: coreRatio,
+      name: "外核 (液体金属)",
+      ratio: Math.max(0.25, rCore),
       color: "#eab308",
-      detail: "対流により惑星磁場を生成"
+      detail: "対流と磁場生成の源"
     });
   }
-
-  // 2. マントル・地殻（岩石）
   if (rock > 0.01) {
-    const mantleRatio = Math.cbrt(metal + rock);
+    const rMantle = Math.cbrt(Math.min(1, metal + rock));
     layers.push({
-      name: res.temp > 1400 ? "マグママントル (融解ケイ酸塩)" : "下部・上部マントル (橄欖岩・輝石)",
-      ratio: mantleRatio * 0.94,
-      color: res.temp > 1400 ? "#ef4444" : "#9333ea",
-      detail: `ケイ酸塩鉱物層 (組成比 ${(rock * 100).toFixed(1)}%)`
+      name: body.temp > 1400 ? "マグママントル" : "マントル (ケイ酸塩)",
+      ratio: Math.max(0.4, rMantle * 0.92),
+      color: body.temp > 1400 ? "#ef4444" : "#9333ea",
+      detail: `岩石組成 ${(rock * 100).toFixed(1)}%`
     });
     layers.push({
-      name: res.temp > 1400 ? "半溶融クラスト (玄武岩質)" : "固体地殻 (大陸・海洋プレート)",
-      ratio: mantleRatio,
-      color: res.temp > 1400 ? "#f97316" : "#64748b",
-      detail: "表層の岩石外殻"
+      name: body.temp > 1400 ? "溶融クラスト" : "地殻 (表層)",
+      ratio: Math.max(0.5, rMantle),
+      color: body.temp > 1400 ? "#f97316" : "#64748b",
+      detail: "天体表面の岩石外殻"
     });
   }
-
-  // 3. 海洋・氷殻（揮発性物質）
   if (water > 0.01) {
-    const waterRatio = Math.cbrt(metal + rock + water);
+    const rWater = Math.cbrt(Math.min(1, metal + rock + water));
     layers.push({
-      name: res.temp < 260 ? "高圧氷・氷殻層 (Ice VI / Ih)" : "超深海・液体の海 (H2O)",
-      ratio: waterRatio,
+      name: body.temp < 255 ? "氷殻・高圧氷層" : "海洋層 (H2O)",
+      ratio: Math.max(0.6, rWater),
       color: "#38bdf8",
-      detail: `水・揮発性物質層 (組成比 ${(water * 100).toFixed(1)}%)`
+      detail: `氷/水組成 ${(water * 100).toFixed(1)}%`
     });
   }
-
-  // 4. 大気・ガス外層
-  if (gas > 0.01 || water > 0.02) {
+  if (gas > 0.01) {
     layers.push({
-      name: gas > 0.3 ? "金属水素・分子水素ガス外層" : "濃密大気圏 (N2 / CO2 / H2O蒸気)",
+      name: "ガス・大気外層 (H/He等)",
       ratio: 1.0,
-      color: gas > 0.3 ? "#f43f5e" : "#bae6fd",
-      detail: gas > 0.3 ? `水素・ヘリウム主体 (${(gas * 100).toFixed(1)}%)` : "表層を覆う気体層"
+      color: "#f43f5e",
+      detail: `ガス組成 ${(gas * 100).toFixed(1)}%`
     });
   }
-
+  if (layers.length === 0) {
+    layers.push({ name: "均質コア", ratio: 1.0, color: "#94a3b8", detail: "単一組成" });
+  }
   return layers;
 }
 
-// 3D天体および地層断面メッシュの生成
-function renderMergedCelestial(res) {
-  if (mergedGroup) scene.remove(mergedGroup);
-  mergedGroup = new THREE.Group();
+// 地層断面ビューの更新
+function syncCutawayView() {
+  if (cutawayGroup) {
+    scene.remove(cutawayGroup);
+    cutawayGroup = null;
+  }
+  const target = getInspectedBody();
+  if (!target) return;
 
-  const R = res.visualRadius;
-  const layers = buildStrataLayers(res);
+  if (isCutaway) {
+    target.mesh.visible = false;
+    cutawayGroup = new THREE.Group();
+    cutawayGroup.position.copy(target.pos);
 
-  // 外殻（地表）メッシュ
-  const outerGeo = new THREE.SphereGeometry(R, 64, 64);
-  const outerMat = new THREE.MeshStandardMaterial({
-    map: generateSurfaceTexture(res.type, res.temp, res.comp),
-    roughness: res.comp.water > 0.2 ? 0.3 : 0.75,
-    metalness: res.comp.metal > 0.5 ? 0.6 : 0.1,
-    emissive: res.temp > 1400 ? new THREE.Color(0xff4500) : new THREE.Color(0x000000),
-    emissiveIntensity: res.temp > 1400 ? Math.min(1.0, res.temp / 4000) : 0,
-    clippingPlanes: isCutaway ? clipPlanes : [],
-    side: THREE.DoubleSide
-  });
-  const outerMesh = new THREE.Mesh(outerGeo, outerMat);
-  mergedGroup.add(outerMesh);
+    const layers = buildStrataLayers(target);
+    const R = target.radius;
 
-  // 内部の地層球殻（断面モード時に見える内部構造）
-  layers.forEach((layer, idx) => {
-    if (idx === layers.length - 1) return; // 最外殻はouterMeshが担当
-    const lr = Math.max(0.25, R * layer.ratio);
-    const lGeo = new THREE.SphereGeometry(lr, 48, 48);
-    const lMat = new THREE.MeshStandardMaterial({
-      color: layer.color,
-      roughness: 0.4,
-      emissive: new THREE.Color(layer.color),
-      emissiveIntensity: 0.35,
-      clippingPlanes: isCutaway ? clipPlanes : [],
+    // 最外殻（クリップ付き）
+    const outerGeo = new THREE.SphereGeometry(R, 48, 48);
+    const outerMat = new THREE.MeshStandardMaterial({
+      map: generateSurfaceTexture(classifyBody(target).type, target.temp, target.comp),
+      roughness: 0.6,
+      clippingPlanes: clipPlanes,
       side: THREE.DoubleSide
     });
-    const lMesh = new THREE.Mesh(lGeo, lMat);
-    mergedGroup.add(lMesh);
-  });
+    cutawayGroup.add(new THREE.Mesh(outerGeo, outerMat));
 
-  // ブラックホール降着円盤または斜め衝突のデブリ環
-  if (res.type.includes("ブラックホール") || res.hasRing) {
-    const ringGeo = new THREE.RingGeometry(R * 1.45, R * 2.5, 64);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: res.type.includes("ブラックホール") ? 0xf97316 : 0x94a3b8,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.65
+    // 内部レイヤー（クリップ付き）
+    layers.forEach((l) => {
+      const lr = Math.max(0.12, R * l.ratio);
+      const lGeo = new THREE.SphereGeometry(lr, 36, 36);
+      const lMat = new THREE.MeshStandardMaterial({
+        color: l.color,
+        roughness: 0.4,
+        emissive: new THREE.Color(l.color),
+        emissiveIntensity: 0.3,
+        clippingPlanes: clipPlanes,
+        side: THREE.DoubleSide
+      });
+      cutawayGroup.add(new THREE.Mesh(lGeo, lMat));
     });
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.rotation.x = Math.PI / 2.3;
-    mergedGroup.add(ringMesh);
-  }
 
-  scene.add(mergedGroup);
-  updateInspectorUI(res, layers);
+    scene.add(cutawayGroup);
+  } else {
+    target.mesh.visible = true;
+  }
+}
+
+function getInspectedBody() {
+  if (bodies.length === 0) return null;
+  let found = bodies.find((b) => b.id === inspectedBodyId);
+  if (!found) {
+    // 最も質量の大きい天体を自動選択
+    found = bodies.reduce((max, b) => (b.mass > max.mass ? b : max), bodies[0]);
+    inspectedBodyId = found.id;
+  }
+  return found;
 }
 
 // UI更新
-function updateInspectorUI(res, layers) {
-  document.getElementById("celestial-type").textContent = res.type;
-  document.getElementById("celestial-desc").textContent = res.desc;
+function updateBodyListUI() {
+  const listEl = document.getElementById("body-list");
+  document.getElementById("body-count-badge").textContent = `${bodies.length}体`;
+  listEl.innerHTML = "";
 
+  if (bodies.length === 0) {
+    listEl.innerHTML = `<div style="padding:6px; color:#64748b; font-size:11px;">天体が配置されていません</div>`;
+    updateInspectorUI();
+    return;
+  }
+
+  bodies.forEach((b) => {
+    const div = document.createElement("div");
+    div.className = "body-chip";
+    const mLabel = b.mass >= 1000 ? `${(b.mass / 333000).toFixed(2)}M☉` : `${b.mass.toFixed(2)}M⊕`;
+    div.innerHTML = `
+      <span style="cursor:pointer; color:${b.id === inspectedBodyId ? '#38bdf8' : '#e2e8f0'}; font-weight:${b.id === inspectedBodyId ? 'bold' : 'normal'};" onclick="selectInspected(${b.id})">
+        ${b.name} (${mLabel})
+      </span>
+      <span style="cursor:pointer; color:#f87171; padding:0 4px;" onclick="removeBodyById(${b.id})">×</span>
+    `;
+    listEl.appendChild(div);
+  });
+
+  updateInspectorUI();
+}
+
+window.selectInspected = function (id) {
+  if (isCutaway) {
+    isCutaway = false;
+    updateCutawayButton();
+    syncCutawayView();
+  }
+  inspectedBodyId = id;
+  updateBodyListUI();
+};
+
+window.removeBodyById = function (id) {
+  const idx = bodies.findIndex((b) => b.id === id);
+  if (idx !== -1) {
+    scene.remove(bodies[idx].mesh);
+    bodies.splice(idx, 1);
+    updateBodyListUI();
+  }
+};
+
+function updateInspectorUI() {
+  const target = getInspectedBody();
+  if (!target) {
+    document.getElementById("celestial-type").textContent = "観測待機中";
+    document.getElementById("celestial-desc").textContent = "天体を追加するとスキャン結果が表示されます。";
+    document.getElementById("stat-mass").textContent = "-";
+    document.getElementById("stat-radius").textContent = "-";
+    document.getElementById("stat-temp").textContent = "-";
+    document.getElementById("stat-density").textContent = "-";
+    document.getElementById("comp-bar").innerHTML = "";
+    document.getElementById("strata-list").innerHTML = `<li class="strata-item" style="color:#64748b;">天体データがありません</li>`;
+    return;
+  }
+
+  const info = classifyBody(target);
+  const layers = buildStrataLayers(target);
+  const moonCount = bodies.filter((b) => b.id !== target.id).length;
+  const density = (target.comp.metal * 7.9 + target.comp.rock * 3.3 + target.comp.water * 1.0 + target.comp.gas * 0.25).toFixed(2);
+
+  document.getElementById("celestial-type").textContent = `${target.name} — ${info.type}`;
+  document.getElementById("celestial-desc").textContent = info.desc;
   document.getElementById("stat-mass").textContent =
-    res.totalMass >= 1000 ? `${(res.totalMass / 333000).toFixed(2)} 太陽質量` : `${res.totalMass.toFixed(2)} M⊕`;
-  document.getElementById("stat-radius").textContent = `${(res.visualRadius / 1.4).toFixed(2)} R⊕`;
-  document.getElementById("stat-temp").textContent = res.temp === 0 ? "絶対零度 (特異点)" : `${res.temp.toLocaleString()} K`;
-  document.getElementById("stat-density").textContent = res.density > 1000 ? "∞ (縮退)" : `${res.density} g/cm³`;
+    target.mass >= 1000 ? `${(target.mass / 333000).toFixed(2)} M☉` : `${target.mass.toFixed(2)} M⊕`;
+  document.getElementById("stat-radius").textContent = `${target.radius.toFixed(2)} R_vis`;
+  document.getElementById("stat-temp").textContent = `${target.temp.toLocaleString()} K`;
+  document.getElementById("stat-density").textContent = `${density} g/cm³ / ${moonCount}個`;
 
-  // 組成バー
-  const bar = document.getElementById("comp-bar");
-  bar.innerHTML = `
-    <div style="width:${res.comp.metal * 100}%; background:#eab308;" title="金属"></div>
-    <div style="width:${res.comp.rock * 100}%; background:#a855f7;" title="岩石"></div>
-    <div style="width:${res.comp.water * 100}%; background:#38bdf8;" title="氷/水"></div>
-    <div style="width:${res.comp.gas * 100}%; background:#f43f5e;" title="ガス"></div>
+  document.getElementById("comp-bar").innerHTML = `
+    <div style="width:${target.comp.metal * 100}%; background:#eab308;"></div>
+    <div style="width:${target.comp.rock * 100}%; background:#a855f7;"></div>
+    <div style="width:${target.comp.water * 100}%; background:#38bdf8;"></div>
+    <div style="width:${target.comp.gas * 100}%; background:#f43f5e;"></div>
   `;
 
-  // 地層リスト
   const list = document.getElementById("strata-list");
   list.innerHTML = "";
   layers.forEach((l) => {
@@ -822,7 +1067,7 @@ function updateInspectorUI(res, layers) {
         <div style="font-weight:bold; color:#f8fafc;">
           <i class="color-dot" style="background:${l.color};"></i>${l.name}
         </div>
-        <div style="font-size:11px; color:#94a3b8; margin-top:2px;">${l.detail}</div>
+        <div style="font-size:10.5px; color:#94a3b8; margin-top:2px;">${l.detail}</div>
       </div>
       <div style="font-weight:bold; color:#38bdf8;">${Math.round(l.ratio * 100)}%</div>
     `;
@@ -841,63 +1086,56 @@ function updateCutawayButton() {
   }
 }
 
-// --- イベントリスナー設定 ---
+// スライダー＆ボタン初期化
 function initUI() {
-  const selA = document.getElementById("bodyA-select");
-  const selB = document.getElementById("bodyB-select");
-
+  const sel = document.getElementById("preset-select");
   Object.entries(PRESETS).forEach(([key, val]) => {
-    selA.add(new Option(val.name, key));
-    selB.add(new Option(val.name, key));
+    sel.add(new Option(val.name, key));
   });
-  selA.value = "rocky_planet";
-  selB.value = "ice_asteroid";
+  sel.value = "protoplanet";
 
-  selA.addEventListener("change", setupInitialBodies);
-  selB.addEventListener("change", setupInitialBodies);
+  const bindSlider = (id, labelId, suffix = "") => {
+    const el = document.getElementById(id);
+    const lbl = document.getElementById(labelId);
+    el.addEventListener("input", () => {
+      lbl.textContent = el.value + suffix;
+    });
+  };
+  bindSlider("posX-slider", "posX-val");
+  bindSlider("posY-slider", "posY-val");
+  bindSlider("posZ-slider", "posZ-val");
+  bindSlider("velX-slider", "velX-val");
+  bindSlider("velY-slider", "velY-val");
+  bindSlider("velZ-slider", "velZ-val");
 
-  const velSlider = document.getElementById("vel-slider");
-  velSlider.addEventListener("input", (e) => {
-    document.getElementById("vel-val").textContent = `${e.target.value} km/s`;
+  document.getElementById("add-body-btn").addEventListener("click", addBodyFromControls);
+  document.getElementById("giant-impact-preset-btn").addEventListener("click", setupGiantImpactPreset);
+
+  document.getElementById("toggle-sim-btn").addEventListener("click", (e) => {
+    isPaused = !isPaused;
+    e.target.textContent = isPaused ? "演算再開" : "演算一時停止";
   });
 
-  const angSlider = document.getElementById("ang-slider");
-  angSlider.addEventListener("input", (e) => {
-    document.getElementById("ang-val").textContent = `${e.target.value}°`;
-    if (simState === "IDLE") setupInitialBodies();
-  });
-
-  document.getElementById("launch-btn").addEventListener("click", () => {
-    if (simState !== "IDLE") setupInitialBodies();
-    simState = "APPROACHING";
-  });
-
-  document.getElementById("reset-btn").addEventListener("click", setupInitialBodies);
+  document.getElementById("clear-btn").addEventListener("click", () => clearAllBodies(true));
 
   document.getElementById("cutaway-btn").addEventListener("click", () => {
-    if (!currentResult) return;
+    if (!getInspectedBody()) return;
     isCutaway = !isCutaway;
     updateCutawayButton();
-    renderMergedCelestial(currentResult);
+    syncCutawayView();
   });
 
   document.getElementById("cool-btn").addEventListener("click", () => {
-    if (!currentResult || currentResult.temp <= 150) return;
-    currentResult.temp = Math.max(150, currentResult.temp - 1000);
-    // 冷却による状態変化の再評価
-    if (currentResult.temp <= 1400 && currentResult.type === "マグマオーシャン惑星") {
-      if (currentResult.comp.water > 0.22 && currentResult.temp >= 260) {
-        currentResult.type = "深海・海洋惑星 (アクアプラネット)";
-        currentResult.desc = "冷却により水蒸気が凝結し、灼熱の溶岩の大地は広大な海へと姿を変えました。";
-      } else if (currentResult.comp.water > 0.22) {
-        currentResult.type = "氷殻惑星 (エウロパ型)";
-        currentResult.desc = "表面が凍結し、厚い氷の地殻が形成されました。";
-      } else {
-        currentResult.type = "岩石型テラ惑星";
-        currentResult.desc = "マグマが冷え固まり、安定した固体地殻が形成されました。";
-      }
-    }
-    renderMergedCelestial(currentResult);
+    const target = getInspectedBody();
+    if (!target) return;
+    target.temp = Math.max(80, target.temp - 1000);
+    // 冷却によるテクスチャ更新
+    const info = classifyBody(target);
+    target.mesh.material.map = generateSurfaceTexture(info.type, target.temp, target.comp);
+    target.mesh.material.emissiveIntensity = target.temp > 1400 ? Math.min(0.95, target.temp / 4500) : 0;
+    target.mesh.material.needsUpdate = true;
+    updateInspectorUI();
+    if (isCutaway) syncCutawayView();
   });
 
   window.addEventListener("resize", () => {
@@ -907,62 +1145,15 @@ function initUI() {
   });
 }
 
-// --- メインアニメーションループ ---
+// メインループ
 function animate() {
   requestAnimationFrame(animate);
+  stepPhysics();
 
-  if (simState === "IDLE") {
-    if (meshA) meshA.rotation.y += 0.004;
-    if (meshB) meshB.rotation.y += 0.008;
-  } else if (simState === "APPROACHING") {
-    const vel = parseFloat(document.getElementById("vel-slider").value);
-    const speed = 0.08 + (vel / 150) * 0.25;
-
-    // 2天体が重心に向かって接近
-    const dir = new THREE.Vector3().subVectors(meshA.position, meshB.position);
-    const dist = dir.length();
-
-    if (dist > 1.2) {
-      dir.normalize();
-      meshB.position.addScaledVector(dir, speed);
-      meshA.position.addScaledVector(dir, -speed * 0.25);
-      meshA.rotation.y += 0.01;
-      meshB.rotation.y += 0.02;
-    } else {
-      // 衝突発生！
-      const impactPos = meshA.position.clone().lerp(meshB.position, 0.5);
-      scene.remove(meshA);
-      scene.remove(meshB);
-      meshA = null;
-      meshB = null;
-
-      spawnDebris(impactPos, 0xfbbf24, 600);
-      currentResult = computeCollisionOutcome();
-      renderMergedCelestial(currentResult);
-      simState = "MERGED";
-    }
-  } else if (simState === "MERGED") {
-    if (mergedGroup && !isCutaway) {
-      // 断面表示中は見やすいように自転を止める
-      mergedGroup.rotation.y += 0.003;
-    }
-  }
-
-  // パーティクル更新
-  if (debrisSystem) {
-    const pos = debrisSystem.geometry.attributes.position.array;
-    const vels = debrisSystem.userData.velocities;
-    for (let i = 0; i < vels.length; i++) {
-      pos[i * 3] += vels[i].x;
-      pos[i * 3 + 1] += vels[i].y;
-      pos[i * 3 + 2] += vels[i].z;
-    }
-    debrisSystem.geometry.attributes.position.needsUpdate = true;
-    debrisSystem.userData.life -= 0.008;
-    debrisSystem.material.opacity = Math.max(0, debrisSystem.userData.life);
-    if (debrisSystem.userData.life <= 0) {
-      scene.remove(debrisSystem);
-      debrisSystem = null;
+  if (isCutaway) {
+    const target = getInspectedBody();
+    if (target && cutawayGroup) {
+      cutawayGroup.position.copy(target.pos);
     }
   }
 
@@ -971,7 +1162,7 @@ function animate() {
 }
 
 initUI();
-setupInitialBodies();
+setupGiantImpactPreset();
 animate();
 </script>
 </body>
